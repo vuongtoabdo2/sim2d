@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import type { Character, ItemType, PlacedItem } from '../types';
-import { getSpriteForItem, MALE_SPRITE, MALE_SPRITE_WALK_1, MALE_SPRITE_WALK_2, FEMALE_SPRITE, FEMALE_SPRITE_WALK_1, FEMALE_SPRITE_WALK_2 } from '../assets/sprites';
+import { getSpriteForItem, MALE_SPRITE_SHEET, FEMALE_SPRITE_SHEET, TILE_SPRITE } from '../assets/sprites';
 import { ITEMS } from '../types';
 
 interface GridProps {
@@ -181,8 +181,6 @@ export const Grid: React.FC<GridProps> = ({
                             top: `${top}px`,
                             width: `${TILE_WIDTH}px`,
                             height: `${TILE_HEIGHT}px`,
-                            backgroundImage: 'url("data:image/svg+xml;utf8,<svg width=\'64\' height=\'32\' viewBox=\'0 0 64 32\' xmlns=\'http://www.w3.org/2000/svg\'><polygon points=\'32,0 64,16 32,32 0,16\' fill=\'%236d8e5b\' stroke=\'%234c663e\' stroke-width=\'1\'/></svg>")',
-                            backgroundSize: '100% 100%',
                             cursor: buildModeItem ? 'crosshair' : 'pointer',
                             zIndex: 1,
                         }}
@@ -190,12 +188,25 @@ export const Grid: React.FC<GridProps> = ({
                         onMouseEnter={() => setHoverTile({ x, y })}
                         onMouseLeave={() => setHoverTile(null)}
                     >
+                        <img
+                            src={TILE_SPRITE}
+                            style={{
+                                width: '100%',
+                                height: '100%',
+                                objectFit: 'contain',
+                                filter: hoverTile && hoverTile.x === x && hoverTile.y === y && !buildModeItem ? 'brightness(1.2)' : 'none'
+                            }}
+                            alt="Tile"
+                        />
                         {/* Highlight overlay */}
-                        {hoverTile && hoverTile.x === x && hoverTile.y === y && (
+                        {hoverTile && hoverTile.x === x && hoverTile.y === y && buildModeItem && (
                             <div style={{
+                                position: 'absolute',
+                                top: 0, left: 0,
                                 width: '100%', height: '100%',
                                 clipPath: 'polygon(50% 0%, 100% 50%, 50% 100%, 0% 50%)',
-                                backgroundColor: tileColor
+                                backgroundColor: tileColor,
+                                pointerEvents: 'none'
                             }} />
                         )}
                     </div>
@@ -241,15 +252,14 @@ export const Grid: React.FC<GridProps> = ({
         // Add Character Visually
         if (!character.isWorking) {
             const charLeftTop = getIsometricPos(visualPos.x, visualPos.y);
-            let charSprite = character.gender === 'Male' ? MALE_SPRITE : FEMALE_SPRITE;
 
+            let spriteIndex = 0;
             if (isMoving) {
-                if (walkFrame === 1) {
-                    charSprite = character.gender === 'Male' ? MALE_SPRITE_WALK_1 : FEMALE_SPRITE_WALK_1;
-                } else if (walkFrame === 3) {
-                    charSprite = character.gender === 'Male' ? MALE_SPRITE_WALK_2 : FEMALE_SPRITE_WALK_2;
-                }
+                if (walkFrame === 1) spriteIndex = 1;
+                else if (walkFrame === 3) spriteIndex = 2;
             }
+            const backgroundPosX = spriteIndex === 0 ? '0%' : (spriteIndex === 1 ? '50%' : '100%');
+            const charSpriteSheet = character.gender === 'Male' ? MALE_SPRITE_SHEET : FEMALE_SPRITE_SHEET;
 
             let transformStyle = 'translate(-50%, -100%)';
             let offsetTop = 16;
@@ -270,19 +280,23 @@ export const Grid: React.FC<GridProps> = ({
                 y: visualPos.y,
                 zIndex: Math.floor(visualPos.x) + Math.floor(visualPos.y) + 3, // slightly above tiles
                 element: (
-                    <img
+                    <div
                         key="character"
-                        src={charSprite}
                         style={{
                             position: 'absolute',
                             left: `${charLeftTop.left + offsetLeft}px`,
                             top: `${charLeftTop.top + offsetTop}px`,
+                            width: '96px',
+                            height: '96px',
+                            backgroundImage: `url("${charSpriteSheet}")`,
+                            backgroundSize: '300% 100%',
+                            backgroundPosition: `${backgroundPosX} 0`,
+                            backgroundRepeat: 'no-repeat',
                             transform: transformStyle,
                             zIndex: Math.floor(visualPos.x) + Math.floor(visualPos.y) + 3,
                             pointerEvents: 'none',
                             transition: 'transform 0.2s', // smooth rotating into bed mostly
                         }}
-                        alt="Character"
                     />
                 )
             });
